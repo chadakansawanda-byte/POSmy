@@ -6,4 +6,5 @@ Static page (`index.html`) and Supabase (`supabase/schema.sql`). No build step.
 There is no login. Run `select key from staff_key;` and open `/?s=<key>`. Keep this link private. To change it, run `update staff_key set key=gen_random_uuid();`.
 
 ## Not built yet
-Menu options, images, call staff, move or merge tables, split payment, VAT, discounts, receipts, printing, cash drawer closing, reports, exports.
+Split payment, merge tables, VAT, discounts, cash drawer counting, image upload (images are links).
+Run `supabase/schema.sql` then `supabase/002_pos_v2.sql`.
