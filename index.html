@@ -8,12 +8,13 @@ button,input,select{font:inherit;min-height:44px;border-radius:8px;border:1px so
 <header id="h">POS ร้านอาหาร</header><main id="m">กำลังโหลด…</main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-const db=supabase.createClient('https://yzcqvqqjubwnecadspge.supabase.co','sb_publishable_rHOf99bu1xvGiSlF5gD5Ig_x10CYHh7')
+const Q=new URLSearchParams(location.search),S=Q.get('s')
+const db=supabase.createClient('https://yzcqvqqjubwnecadspge.supabase.co','sb_publishable_rHOf99bu1xvGiSlF5gD5Ig_x10CYHh7',{global:{headers:S?{'x-staff-key':S}:{}}})
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const ST={pending:'รอรับออเดอร์',accepted:'รับแล้ว',preparing:'กำลังปรุง',ready:'พร้อมเสิร์ฟ',served:'เสิร์ฟแล้ว',cancelled:'ยกเลิก'}
 const NEXT={pending:'accepted',accepted:'preparing',preparing:'ready',ready:'served'}
 const ok=r=>{if(r.error){alert(r.error.message);throw r.error}return r.data}
-const T=new URLSearchParams(location.search).get('t')
+const T=Q.get('t')
 const load=k=>JSON.parse(localStorage.getItem(k)||'[]')
 
 async function customer(){
@@ -36,14 +37,12 @@ async function customer(){
 }
 
 async function staff(){
-  const {data:{session}}=await db.auth.getSession()
-  if(!session){$('#m').innerHTML='<h2>พนักงานเข้าสู่ระบบ</h2><div class="r"><input id="e" type="email" placeholder="อีเมล"><input id="p" type="password" placeholder="รหัสผ่าน"><button id="in">เข้าสู่ระบบ</button></div>'
-    $('#in').onclick=async()=>{ok(await db.auth.signInWithPassword({email:$('#e').value,password:$('#p').value}));location.reload()};return}
-  const me=ok(await db.from('staff').select().eq('user_id',session.user.id).maybeSingle())
-  if(!me){$('#m').textContent='บัญชีนี้ยังไม่มีสิทธิ์พนักงาน';return}
+  const role=ok(await db.rpc('my_role'))
+  if(!role){$('#m').textContent='ลูกค้ากรุณาสแกน QR ที่โต๊ะ พนักงานเปิดด้วยลิงก์พนักงาน';return}
+  const me={role}
   const money=me.role!=='kitchen',owner=me.role==='owner'
-  $('#h').textContent=`${me.name} (${me.role})`
-  $('#m').innerHTML=`<div id="sum"></div><div id="o"></div>${owner?'<h2>เพิ่มเมนู</h2><div class="r"><input id="mc" placeholder="หมวด"><input id="mn" placeholder="ชื่อเมนู"><input id="mp" type="number" min="0" placeholder="ราคา"><button id="add">เพิ่ม</button></div><h2>ลิงก์ทำ QR</h2><div id="t"></div>':''}<p><button class="s" id="out">ออกจากระบบ</button></p>`
+  $('#h').textContent='หน้าร้าน'
+  $('#m').innerHTML=`<div id="sum"></div><div id="o"></div>${owner?'<h2>เพิ่มเมนู</h2><div class="r"><input id="mc" placeholder="หมวด"><input id="mn" placeholder="ชื่อเมนู"><input id="mp" type="number" min="0" placeholder="ราคา"><button id="add">เพิ่ม</button></div><h2>ลิงก์ทำ QR</h2><div id="t"></div>':''}`
   const draw=async()=>{
     const day=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'})+'T00:00:00+07:00'
     const list=ok(await db.from('orders').select('*,shop_tables(label),order_items(*),payments(*)').order('id',{ascending:false}).limit(100))
@@ -55,7 +54,6 @@ async function staff(){
     if(owner){const t=ok(await db.from('shop_tables').select().order('id'));$('#t').innerHTML=t.map(x=>`<div class="c">${esc(x.label)}<br><small style="word-break:break-all">${location.origin}/?t=${x.token}</small></div>`).join('')}
   }
   $('#m').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset
-    if(b.id==='out'){await db.auth.signOut();return location.reload()}
     if(b.id==='add'){if(!$('#mc').value||!$('#mn').value||!$('#mp').value)return alert('กรอกให้ครบ');ok(await db.from('menu_items').insert({category:$('#mc').value,name:$('#mn').value,price:$('#mp').value}));$('#mn').value=$('#mp').value='';return alert('เพิ่มเมนูแล้ว')}
     if(d.pay){if(!confirm('ตรวจว่าได้รับเงินจริงแล้ว ยืนยัน?'))return;await db.rpc('pay',{oid:+d.o,m:d.pay}).then(ok)}
     else if(d.s){const reason=d.s==='cancelled'?prompt('เหตุผลที่ยกเลิก'):null;if(d.s==='cancelled'&&!reason)return;await db.rpc('set_status',{oid:+d.o,s:d.s,reason}).then(ok)}

@@ -68,3 +68,19 @@ grant execute on function set_status(bigint,text,text), pay(bigint,text) to auth
 alter publication supabase_realtime add table orders;
 
 insert into shop_tables(label) values('โต๊ะ 1'),('โต๊ะ 2'),('โต๊ะ 3'),('โต๊ะ 4'),('กลับบ้าน');
+
+-- staff link instead of login: open /?s=<key from staff_key>
+create table staff_key(key uuid primary key default gen_random_uuid());
+alter table staff_key enable row level security;
+insert into staff_key default values;
+create or replace function my_role() returns text language sql stable security definer set search_path=public as $$
+  select coalesce((select role from staff where user_id=auth.uid()),
+    (select 'owner' from staff_key where key::text=current_setting('request.headers',true)::json->>'x-staff-key')) $$;
+alter policy r on shop_tables to public;
+alter policy w on shop_tables to public;
+alter policy w on menu_items to public;
+alter policy r on orders to public;
+alter policy r on order_items to public;
+alter policy r on payments to public;
+alter table payments alter column received_by drop not null;
+grant execute on function set_status(bigint,text,text), pay(bigint,text) to anon;
