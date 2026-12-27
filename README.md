@@ -2,7 +2,7 @@
 
 QR ordering and point of sale. Static HTML, CSS and JavaScript on Supabase. No build step.
 
-**Website:** https://posmy-tank-pos.vercel.app (customers enter by scanning the table QR)
+**Website:** https://posmy-beta.vercel.app (customers enter by scanning the table QR)
 
 ## Layout
 ```
