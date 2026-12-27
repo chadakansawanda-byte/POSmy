@@ -1,4 +1,3 @@
--- already applied to project yzcqvqqjubwnecadspge as migration pos_v2 (includes mock data)
 alter table menu_items add options jsonb not null default '[]', add image text, add emoji text default '🍽️';
 alter table shop_tables add opened_at timestamptz, add called_at timestamptz;
 alter table orders add takeaway boolean not null default false;
@@ -69,7 +68,3 @@ begin
   insert into closings select t,coalesce(sum(amount) filter(where method='cash'),0),coalesce(sum(amount) filter(where method='promptpay'),0),coalesce(sum(amount) filter(where method='transfer'),0),count(*) from payments where (paid_at at time zone 'Asia/Bangkok')::date=t
   on conflict(day) do update set cash=excluded.cash,promptpay=excluded.promptpay,transfer=excluded.transfer,bills=excluded.bills,closed_at=now();
 end $$;
--- mock data was applied with the migration; remove it with:
--- delete from payments where order_id in(select id from orders where key::text like '00000000-%');
--- delete from order_items where order_id in(select id from orders where key::text like '00000000-%');
--- delete from orders where key::text like '00000000-%';
