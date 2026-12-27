@@ -48,7 +48,8 @@ create function set_status(oid bigint, s text, reason text default null) returns
 begin
   if my_role() is null then raise exception 'ไม่มีสิทธิ์'; end if;
   if s='cancelled' and (my_role()='kitchen' or coalesce(trim(reason),'')='') then raise exception 'ยกเลิกไม่ได้ ตรวจสิทธิ์และเหตุผล'; end if;
-  update orders set status=s, cancel_reason=reason, changed_by=auth.uid() where id=oid and not exists(select 1 from payments where order_id=oid)
+  perform 1 from orders where id=oid for update;
+  update orders set status=s, cancel_reason=reason, changed_by=auth.uid() where id=oid and not (s='cancelled' and exists(select 1 from payments where order_id=oid))
     and (status,s) in (('pending','accepted'),('accepted','preparing'),('preparing','ready'),('ready','served'),('pending','cancelled'),('accepted','cancelled'));
   if not found then raise exception 'สถานะเปลี่ยนไปแล้ว'; end if;
 end $$;
